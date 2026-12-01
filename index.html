@@ -250,7 +250,7 @@ html[data-wx="rain"] .sx-stars::after,html[data-wx="storm"] .sx-stars::after,htm
 #skybtn[aria-pressed="false"] .slash{display:block}
 #skytip{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:max(12px,env(safe-area-inset-right));z-index:30;max-width:min(78vw,320px);padding:7px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12.5px;line-height:1.5;box-shadow:var(--shadow);opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none}
 #skytip.show{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*:not(#wheel),*:not(#wheel)::before,*:not(#wheel)::after{animation:none!important;transition:none!important}}   /* 轉盤例外:它是遊戲本身,改由程式縮短成很短的轉動 */
 </style>
 </head>
 <body>
@@ -303,9 +303,9 @@ html[data-wx="rain"] .sx-stars::after,html[data-wx="storm"] .sx-stars::after,htm
   <h2>準備開始 ✨</h2>
   <p class="lead">兩個人輸入相同的房間代號,就會自動連線。</p>
   <label for="nm">🧑 你的名字 <em>不填就隨機取名</em></label>
-  <input id="nm" type="text" maxlength="12" placeholder="例如:小明">
+  <input id="nm" type="text" maxlength="12" placeholder="例如:小明" autocomplete="off" enterkeyhint="next">
   <label for="rm">🔑 房間代號 <em>兩人要相同,英數字;不填會自動產生</em></label>
-  <input id="rm" type="text" maxlength="20" placeholder="例如:love520">
+  <input id="rm" type="text" maxlength="20" placeholder="例如:love520" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
   <button id="go">進入遊戲 ➜</button>
 </section>
 
@@ -708,6 +708,7 @@ function runSpin(d){
   if(busy)return;
   stopWatch();
   var t=d.t===1?1:0,off=Math.max(15,Math.min(165,Number(d.off)||90)),turns=Math.max(3,Math.min(14,Number(d.turns)||3)),dur=Math.max(2.5,Math.min(6.5,Number(d.dur)||4.6)),pw=Math.max(0,Math.min(1,Number(d.pw)||0));
+  if(reduceMotion){turns=0;dur=.9}      /* 減少動態效果:不翻圈,轉不到一秒就停;只影響自己這台,不影響對方 */
   var q=typeof d.q==="string"?d.q.slice(0,300):"(空白題目)";
   var e=Array.isArray(d.e)&&d.e.length===4&&d.e.every(function(v){return typeof v==="number"&&v>=0&&v<=1})?d.e:EASES[0];
   ansIdx=t;
@@ -875,6 +876,10 @@ spinBtn.addEventListener("keydown",function(e){if((e.key===" "||e.key==="Enter")
 spinBtn.addEventListener("keyup",function(e){if(e.key===" "||e.key==="Enter"){e.preventDefault();chargeEnd(true)}});
 spinBtn.addEventListener("blur",function(){chargeEnd(false)});
 $("next").onclick=function(){if(!connected||!busy||ansIdx===meIdx())return;conn.send({type:"next"});doNext()};
+/* 名字欄按 Enter → 跳到房間代號;房間代號按 Enter → 進入遊戲。注音/手寫選字中按 Enter 是在確認文字,不算送出 */
+function onEnter(id,fn){$(id).addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();fn()}})}
+onEnter("nm",function(){$("rm").focus()});
+onEnter("rm",function(){$("rm").blur();$("go").click()});
 $("retry").onclick=function(){retryN=0;discSince=Date.now();render("重新連線中…");rejoin(0)};
 })();
 </script>
